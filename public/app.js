@@ -21,7 +21,7 @@ async function copy(s){try{await navigator.clipboard.writeText(s);toast('Copied!
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});window.addEventListener('appinstalled',()=>{installPrompt=null;toast('Holly & Home installed!')});
 async function install(){if(installPrompt){await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;return}showDialog('Install Holly & Home','<p>Take your little Christmas corner with you.</p><ol><li><b>Android Chrome:</b> open the deployed HTTPS link, tap the menu, then Install app or Add to Home screen.</li><li><b>iPhone Safari:</b> tap Share, then Add to Home Screen.</li><li><b>Computer Chrome or Edge:</b> look for the install icon in the address bar or browser menu.</li></ol><p class="tiny">Live chat needs an internet connection. The app shell can open offline, but private messages and photos are not cached.</p><button class="btn primary" id="installDone">Lovely!</button>');$('installDone').onclick=closeDialog}
 $('installDesk').onclick=install;$('installSettings').onclick=install;
-function resetHome(){window.Gallery?.stop();window.Festive?.stop();clearTimeout(timer);timer=null;navEpoch++;user=null;inSync=false;signature='';allMessages=[];privateLoaded=false;for(const id of ['sidePhoto','keepsakePortrait','keepsakeCard'])$(id).removeAttribute('src');$('messages').replaceChildren();$('membersList').replaceChildren();$('inviteList').replaceChildren();$('inviteLink').value='';$('inviteResult').hidden=true;$('messageInput').value='';$('emojiTray').hidden=true;$('app').hidden=true;$('login').hidden=false;closeDialog();$('loginForm').elements.password.value='';$('joinForm').elements.password.value=''}
+function resetHome(){window.Gallery?.stop();window.Festive?.stop();clearTimeout(timer);timer=null;navEpoch++;user=null;inSync=false;signature='';allMessages=[];privateLoaded=false;for(const id of ['sidePhoto','keepsakePortrait','keepsakeCard'])$(id).removeAttribute('src');$('messages').replaceChildren();$('membersList').replaceChildren();$('inviteList').replaceChildren();$('inviteLink').value='';$('inviteResult').hidden=true;clearNamedInvites();clearPersonalInvite();$('messageInput').value='';$('emojiTray').hidden=true;$('app').hidden=true;$('login').hidden=false;closeDialog();$('loginForm').elements.password.value='';$('joinForm').elements.password.value=''}
 async function logout(){try{await api('logout',{},true);resetHome();showAuth('signin');toast('Signed out. Merry Christmas!')}catch(e){toast('Could not sign out. Reconnect and try again.');}}
 $('logoutDesk').onclick=logout;
 $('mobileMenu').onclick=()=>{showDialog('Your account','<p><b>'+esc(user?.display_name)+'</b> · '+esc(roleLabel(user?.role))+'</p><div class="dialog-buttons"><button class="btn secondary" id="menuInstall">Install app</button><button class="btn secondary" id="menuSignout">Sign out</button></div>');$('menuInstall').onclick=install;$('menuSignout').onclick=logout};
@@ -47,8 +47,54 @@ $('copyInvite').onclick=()=>copy($('inviteLink').value);$('shareInvite').onclick
 $('membersList').onclick=e=>{const b=e.target.closest('[data-remove]');if(!b)return;showDialog('Remove family member?','<p>They will lose access to the family room. Their previous messages remain unless deleted.</p><div class="dialog-buttons"><button id="confirmRemove" class="btn primary">Remove access</button><button id="cancelRemove" class="btn secondary">Cancel</button></div>');$('cancelRemove').onclick=closeDialog;$('confirmRemove').onclick=async()=>{try{await api('removeMember',{id:b.dataset.remove});closeDialog();loadMembers();toast('Access removed.')}catch(err){toast(err.message)}}};
 $('inviteList').onclick=async e=>{const b=e.target.closest('[data-revoke]');if(!b)return;try{await api('revoke',{id:b.dataset.revoke});loadMembers();toast('Invitation revoked.')}catch(err){toast(err.message)}};
 $('signInTab').onclick=()=>showAuth('signin');$('joinTab').onclick=()=>showAuth('join');
-async function authenticate(action,payload,b){setBusy(b,true,'One moment…');setError('authError');try{const r=await api(action,payload,true);enter(r.user,r.mode)}catch(e){setError('authError',e.message)}finally{setBusy(b,false)}}
+async function authenticate(action,payload,b){setBusy(b,true,'One moment…');setError('authError');try{const r=await api(action,payload,true);clearPersonalInvite();$('joinForm').reset();enter(r.user,r.mode)}catch(e){setError('authError',e.message)}finally{setBusy(b,false)}}
 $('loginForm').onsubmit=e=>{e.preventDefault();authenticate('login',values(e.target),e.target.querySelector('button[type=submit]'))};$('joinForm').onsubmit=e=>{e.preventDefault();authenticate('join',values(e.target),e.target.querySelector('button[type=submit]'))};$('demoAlex').onclick=()=>authenticate('login',{demo:'owner'},$('demoAlex'));$('demoLilian').onclick=()=>authenticate('login',{demo:'partner'},$('demoLilian'));
-async function boot(){const inv=new URLSearchParams(location.hash.slice(1)).get('invite');if(inv){showAuth('join');$('joinForm').elements.code.value=inv;try{history.replaceState(null,'',location.pathname+location.search)}catch{}}try{const r=await fetch('/api',{cache:'no-store'}),conf=await r.json();mode=conf.mode||'setup';$('demoBox').hidden=mode!=='demo';if(mode==='setup'||conf.database==='error'){$('setupNotice').hidden=false;$('setupNotice').textContent=conf.message||'Database setup incomplete. Follow the two-variable setup guide.'}}catch{$('setupNotice').hidden=false;$('setupNotice').textContent='Unable to connect to the server. Try again when online.'}if(!inv){try{const r=await api('me',{},true);enter(r.user,r.mode)}catch{}}}
+async function boot(){const inv=new URLSearchParams(location.hash.slice(1)).get('invite');if(inv){showAuth('join');$('joinForm').elements.code.value=inv;try{history.replaceState(null,'',location.pathname+location.search)}catch{}await previewPersonalInvite()}try{const r=await fetch('/api',{cache:'no-store'}),conf=await r.json();mode=conf.mode||'setup';$('demoBox').hidden=mode!=='demo';if(mode==='setup'||conf.database==='error'){$('setupNotice').hidden=false;$('setupNotice').textContent=conf.message||'Database setup incomplete. Follow the two-variable setup guide.'}}catch{$('setupNotice').hidden=false;$('setupNotice').textContent='Unable to connect to the server. Try again when online.'}if(!inv){try{const r=await api('me',{},true);enter(r.user,r.mode)}catch{}}}
+// Personal holiday cards are generated on demand; raw invite links never persist in browser storage.
+let namedCards=[],previewVersion=0;
+function clearNamedInvites(){namedCards=[];$('namedInviteResult').hidden=true;$('namedCards').replaceChildren();$('groupInviteText').value='';setError('namedInviteError')}
+function clearPersonalInvite(){previewVersion++;$('personalInvite').hidden=true;$('codeField').hidden=false;$('joinForm').elements.display_name.readOnly=false;if(!$('joinForm').hidden){$('loginTitle').textContent='You’re invited.';$('loginDesc').textContent='Use your private invitation to make your own account.'}}
+async function previewPersonalInvite(){
+ const f=$('joinForm'),code=f.elements.code.value.trim(),v=++previewVersion;
+ $('personalInvite').hidden=true;$('codeField').hidden=false;f.elements.display_name.readOnly=false;
+ if(!/^[a-fA-F0-9]{40}$/.test(code))return;
+ try{
+  const r=await api('invitePreview',{code},true),inv=r.invitation;
+  if(v!==previewVersion||f.elements.code.value.trim()!==code)return;
+  if(inv.personalized){
+   f.elements.display_name.value=inv.label;f.elements.display_name.readOnly=true;
+   if(!$('joinForm').hidden){$('loginTitle').textContent='Merry Christmas, '+inv.label+'!';$('loginDesc').textContent='Alexander made a Christmas invitation just for you.';}
+   $('personalInviteTitle').textContent='Dear '+inv.label+', welcome home!';
+   $('personalInviteWish').textContent=window.HollyGreetings.wish(inv.label);
+   $('personalInvite').hidden=false;$('codeField').hidden=true;
+  }
+ }catch(e){if(v===previewVersion)setError('authError',e.message)}
+}
+$('joinForm').elements.code.addEventListener('input',()=>{clearPersonalInvite();setError('authError')});
+$('joinForm').elements.code.addEventListener('blur',previewPersonalInvite);
+$('differentInvite').onclick=()=>{clearPersonalInvite();$('joinForm').elements.code.value='';$('joinForm').elements.display_name.value='';setError('authError');$('joinForm').elements.code.focus()};
+function whatsapp(message){window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')}
+$('namedInviteForm').onsubmit=async e=>{
+ e.preventDefault();const f=e.target,b=f.querySelector('button[type=submit]'),names=new FormData(f).getAll('names');
+ if(!names.length){setError('namedInviteError','Choose at least one person.');return}
+ if(!confirm('Create invitations for '+names.join(', ')+'? Earlier unused links for these names will stop working.'))return;
+ const host=user?.id;setBusy(b,true,'Preparing your invitations…');clearNamedInvites();
+ try{
+  const r=await api('namedInvites',{names});if(user?.id!==host)return;
+  namedCards=r.invitations.map(c=>({...c,link:c.code?location.origin+'/#invite='+c.code:null}));
+  $('namedCards').innerHTML=namedCards.map((c,i)=>c.status==='joined'?'<article class="named-card joined"><h4>✓ '+esc(c.label)+'</h4><p>Already part of our family home. No new invitation needed.</p></article>':'<article class="named-card"><span class="card-star" aria-hidden="true">✦</span><p class="eyebrow">A CHRISTMAS INVITATION</p><h4>Dear '+esc(c.label)+',</h4><p>'+esc(window.HollyGreetings.wish(c.label))+'</p><p class="greeting-signature">With love, Alexander ❤️</p><div class="named-actions"><button class="btn primary" data-copy-person="'+i+'">Copy invitation</button><button class="btn secondary" data-whatsapp-person="'+i+'">WhatsApp</button></div><details><summary>View the full invitation message</summary><textarea readonly rows="5" aria-label="Invitation message for '+esc(c.label)+'">'+esc(window.HollyGreetings.invitation(c.label,c.link))+'</textarea></details><label class="tiny">Personal invitation link<input readonly value="'+esc(c.link)+'" aria-label="Invitation link for '+esc(c.label)+'"></label><small>Expires '+esc(fmt(c.expires_at,{dateStyle:'medium',timeStyle:'short'}))+' EAT · One use</small></article>').join('');
+  const ready=namedCards.filter(c=>c.link),share=$('copyNamedGroup').closest('.named-share');share.hidden=!ready.length;
+  $('groupInviteText').value=ready.length?window.HollyGreetings.group(ready):'';
+  $('namedInviteResult').hidden=false;loadMembers();toast(ready.length?'Christmas invitations are ready!':'Everyone selected has already joined.');
+ }catch(err){if(user?.id===host)setError('namedInviteError',err.message)}finally{setBusy(b,false)}
+};
+$('copyNamedGroup').onclick=()=>copy($('groupInviteText').value);
+$('shareNamedGroup').onclick=()=>whatsapp($('groupInviteText').value);
+$('namedCards').onclick=e=>{
+ const c=e.target.closest('[data-copy-person],[data-whatsapp-person]');if(!c)return;
+ const i=Number(c.dataset.copyPerson??c.dataset.whatsappPerson),card=namedCards[i];if(!card?.link)return;
+ const message=window.HollyGreetings.invitation(card.label,card.link);
+ if(c.hasAttribute('data-copy-person'))copy(message);else whatsapp(message);
+};
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 boot();

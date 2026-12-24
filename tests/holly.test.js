@@ -17,7 +17,7 @@ test('two-way chat, distinct rooms, reactions, private assets, invitation lifecy
  assert.equal((await request('removeMember',{id:cousin.body.user.id},owner.cookie)).status,200);assert.equal((await request('sync',{room:'family'},cousin.cookie)).status,401);assert.equal((await request('logout',{},owner.cookie)).status,200);assert.equal((await request('me',{},owner.cookie)).status,401);
  assert.equal((await request('login',{demo:'owner'},'',{headers:{origin:'https://other.example'}})).status,403);
 });
-test('modern Supabase key sent as apikey only; health reports actual database response',async()=>{const oldFetch=global.fetch;process.env.SUPABASE_URL='https://sample.supabase.co';process.env.SUPABASE_SECRET_KEY='sb_secret_TEST_ONLY';let seen=false;global.fetch=async(url,opts)=>{assert(url.endsWith('/rest/v1/rpc/holly_v3_health'));assert.equal(opts.headers.apikey,'sb_secret_TEST_ONLY');assert.equal(opts.headers.Authorization,undefined);seen=true;return {ok:true,status:200,json:async()=>true}};try{assert.deepEqual(await S.health(),{mode:'live',database:'connected',version:3});assert(seen);global.fetch=async()=>({ok:false,status:401,json:async()=>({code:'invalid'})});const bad=await S.health();assert.equal(bad.database,'error');assert.equal(bad.code,'DATABASE_AUTH')}finally{global.fetch=oldFetch;delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SECRET_KEY}});
+test('modern Supabase key sent as apikey only; health reports actual database response',async()=>{const oldFetch=global.fetch;process.env.SUPABASE_URL='https://sample.supabase.co';process.env.SUPABASE_SECRET_KEY='sb_secret_TEST_ONLY';let seen=false;global.fetch=async(url,opts)=>{assert(url.endsWith('/rest/v1/rpc/holly_v4_health'));assert.equal(opts.headers.apikey,'sb_secret_TEST_ONLY');assert.equal(opts.headers.Authorization,undefined);seen=true;return {ok:true,status:200,json:async()=>true}};try{assert.deepEqual(await S.health(),{mode:'live',database:'connected',version:4});assert(seen);global.fetch=async()=>({ok:false,status:401,json:async()=>({code:'invalid'})});const bad=await S.health();assert.equal(bad.database,'error');assert.equal(bad.code,'DATABASE_AUTH')}finally{global.fetch=oldFetch;delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SECRET_KEY}});
 
 test('v2: Alexander, isolated activities, secret santa, scores, memories, ballots and time capsule',async()=>{
  const owner=await request('login',{demo:'owner'}),partner=await request('login',{demo:'partner'});
@@ -119,8 +119,47 @@ test('v3 gallery markup unlocks only the matching album and provides music and c
  const els=new Map();const el=id=>{if(!els.has(id))els.set(id,{innerHTML:'',hidden:false,textContent:'',addEventListener(){},replaceChildren(){this.innerHTML=''},querySelector(){return null}});return els.get(id)};
  class AudioMock{constructor(){this.paused=true;this.volume=.45;this.currentTime=0}addEventListener(){} async play(){this.paused=false}pause(){this.paused=true}}
  let active=u;
- const ctx=vm.createContext({window:{matchMedia:()=>({matches:true})},user:null,view:'gallery',Audio:AudioMock,$:el,document:{addEventListener(){}},esc:x=>String(x??'').replace(/[<>&"']/g,'?'),api:async(action,b)=>{const st=await F.state(active,b.scope);return {photos:G.items(active,b.scope),items:st.items,standings:st.standings,games:Object.keys(st.games).length,year:st.year}},setInterval(){return 1},clearInterval(){},toast(){},encodeURIComponent,Date,Math});
+ const ctx=vm.createContext({window:{HollyGreetings:require('../public/greetings.js'),matchMedia:()=>({matches:true})},user:null,view:'gallery',Audio:AudioMock,$:el,document:{addEventListener(){}},esc:x=>String(x??'').replace(/[<>&"']/g,'?'),api:async(action,b)=>{const st=await F.state(active,b.scope);return {photos:G.items(active,b.scope),items:st.items,standings:st.standings,games:Object.keys(st.games).length,year:st.year}},setInterval(){return 1},clearInterval(){},toast(){},encodeURIComponent,Date,Math});
  vm.runInContext(fs.readFileSync(require.resolve('../public/gallery.js'),'utf8'),ctx);
- ctx.window.Gallery.start(u);ctx.window.Gallery.open();await new Promise(r=>setTimeout(r,35));assert(el('galleryView').innerHTML.includes('PLAY BIG. WIN BIG!'));assert(el('galleryView').innerHTML.includes('9 GAME CHAMPIONSHIP'));assert(el('galleryThumbs').innerHTML.includes('family-16'));assert(!el('galleryThumbs').innerHTML.includes('couple-01'));assert(el('gallerySlide').innerHTML.includes('Mambrui'));
- active=v;ctx.window.Gallery.start(v);ctx.window.Gallery.open();await new Promise(r=>setTimeout(r,25));assert(el('gallerySlide').innerHTML.includes('Our little story'));assert(el('galleryThumbs').innerHTML.includes('couple-01'));assert(!el('galleryThumbs').innerHTML.includes('family-16'));ctx.window.Gallery.stop();
+ ctx.window.Gallery.start(u);ctx.window.Gallery.open();await new Promise(r=>setTimeout(r,35));assert(el('galleryView').innerHTML.includes('Merry Christmas, Alexander!'));assert(el('galleryView').innerHTML.includes('PLAY BIG. WIN BIG!'));assert(el('galleryView').innerHTML.includes('9 GAME CHAMPIONSHIP'));assert(el('galleryThumbs').innerHTML.includes('family-16'));assert(!el('galleryThumbs').innerHTML.includes('couple-01'));assert(el('gallerySlide').innerHTML.includes('Mambrui'));
+ active=v;ctx.window.Gallery.start(v);ctx.window.Gallery.open();await new Promise(r=>setTimeout(r,25));assert(el('galleryView').innerHTML.includes('Merry Christmas, Lilian!'));assert(el('gallerySlide').innerHTML.includes('Our little story'));assert(el('galleryThumbs').innerHTML.includes('couple-01'));assert(!el('galleryThumbs').innerHTML.includes('family-16'));ctx.window.Gallery.stop();
+});
+
+test('v4: warm named invitations, one use, canonical names and separate family access',async()=>{
+ const owner=await request('login',{demo:'owner'}),partner=await request('login',{demo:'partner'});
+ const names=['Mum','Dad','Martha','Wilfred'];
+ assert.equal((await request('namedInvites',{names})).status,401);
+ assert.equal((await request('namedInvites',{names},partner.cookie)).status,403);
+ assert.equal((await request('namedInvites',{names:['Mum','Mum']},owner.cookie)).status,400);
+ const first=await request('namedInvites',{names},owner.cookie);
+ assert.equal(first.status,201);assert.equal(first.body.invitations.length,4);
+ assert.equal(new Set(first.body.invitations.map(c=>c.code)).size,4);
+ const prior=first.body.invitations.find(c=>c.label==='Mum');
+ const replacement=await request('namedInvites',{names:['Mum']},owner.cookie);
+ const mum=replacement.body.invitations[0];assert.notEqual(mum.code,prior.code);
+ assert.equal((await request('invitePreview',{code:prior.code})).status,400);
+ const preview=await request('invitePreview',{code:mum.code});
+ assert.equal(preview.status,200);assert.equal(preview.body.invitation.label,'Mum');assert(preview.body.invitation.personalized);assert(!preview.body.invitation.code);
+ assert.equal((await request('invitePreview',{code:'0'.repeat(40)})).status,400);
+ const form={code:mum.code,display_name:'Martha',username:'mum_holly',password:'ChristmasTest123!'};
+ assert.equal((await request('join',form)).status,400);
+ const joined=await request('join',{...form,display_name:'mum'});
+ assert.equal(joined.status,200);assert.equal(joined.body.user.display_name,'Mum');assert.equal(joined.body.user.role,'family');
+ assert.equal((await request('join',{...form,display_name:'Mum',username:'mum_again'})).status,400);
+ assert.equal((await request('invitePreview',{code:mum.code})).status,400);
+ assert.deepEqual((await request('me',{},joined.cookie)).body.rooms,['family']);
+ assert.equal((await request('sync',{room:'couple'},joined.cookie)).status,403);
+ const skip=await request('namedInvites',{names:['Mum']},owner.cookie);
+ assert.equal(skip.body.invitations[0].status,'joined');assert.equal(skip.body.invitations[0].code,undefined);
+ const remaining=first.body.invitations.filter(x=>x.label!=='Mum');
+ for(const card of remaining){
+  const r=await request('invitePreview',{code:card.code});assert.equal(r.body.invitation.label,card.label);
+  const claim=await request('join',{code:card.code,display_name:card.label,username:card.label.toLowerCase()+'_holly',password:'ChristmasTest123!'});
+  assert.equal(claim.status,200);assert.equal(claim.body.user.display_name,card.label);
+ }
+ const history=await request('invites',{},owner.cookie);assert(history.body.invites.every(c=>!c.code&&!c.code_hash));
+ const greetings=require('../public/greetings.js'),links=names.map(label=>({label,link:'https://example.invalid/#invite='+label}));
+ assert.equal(new Set(names.map(greetings.wish)).size,4);
+ const group=greetings.group(links);for(const card of links){assert(group.includes(card.label));assert(group.includes(card.link));assert(greetings.invitation(card.label,card.link).includes(card.link))}
+ const signedIn=await request('login',{username:'mum_holly',password:'ChristmasTest123!'});assert.equal(signedIn.body.user.display_name,'Mum');
 });

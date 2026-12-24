@@ -16,6 +16,7 @@ module.exports=async function(req,res){try{const url=new URL(req.url||'/api','ht
  if(!String(req.headers['content-type']||'').includes('application/json'))throw new D.AppError('Use JSON.',415);
  const b=await read(req),action=b.action,t=token(req),ip=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].slice(0,100);
  if(action==='login'||action==='join'){await S.limit(action,ip);const r=await (action==='login'?S.login(b):S.join(b));sessionCookie(req,res,r.token);return respond(res,200,{user:r.user,mode:S.mode()})}
+ if(action==='invitePreview'){await S.limit(action,ip);return respond(res,200,{invitation:await S.previewInvite(b)})}
  if(action==='logout'){await S.signOut(t);sessionCookie(req,res,'',0);return respond(res,200,{ok:true})}
  const u=await S.authorize(t);
  if(action==='me')return respond(res,200,{user:u,mode:S.mode(),rooms:['couple','family'].filter(r=>D.canRoom(u,r))});
@@ -30,6 +31,7 @@ module.exports=async function(req,res){try{const url=new URL(req.url||'/api','ht
  if(action==='alerts')return respond(res,200,await F.alerts(u));
  if(action==='members')return respond(res,200,{members:await S.members(u)});
  if(action==='invite'){await S.limit('invite',u.id);return respond(res,201,{invite:await S.invite(u,b)})}
+ if(action==='namedInvites'){await S.limit(action,u.id);return respond(res,201,{invitations:await S.namedInvites(u,b)})}
  if(action==='invites')return respond(res,200,{invites:await S.invites(u)});
  if(action==='revoke'){await S.revoke(u,b.id);return respond(res,200,{ok:true})}
  if(action==='removeMember'){await S.deactivate(u,b.id);return respond(res,200,{ok:true})}

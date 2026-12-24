@@ -1,102 +1,104 @@
-HOLLY & HOME — MEMORY GALORE v3
-===============================
-Upgrade your EXISTING app. Do not create new Supabase or Vercel projects.
-This package keeps existing accounts, usernames, passwords, chats and scores.
-It contains the 16 newly shared family photographs and the earlier couple
-photograph, plus the two AI-created couple keepsakes and an original generated
-instrumental soundtrack. Personal images are NOT in the public website folder.
+HOLLY & HOME v4 — THE CHRISTMAS INVITATIONS UPDATE
+For Alexander • 24 December 2026
 
-STEP 1 — DATABASE
-1. Open https://supabase.com/dashboard and select your existing Holly & Home project.
-2. Go to SQL Editor > New query.
-3. Download Holly_Home_v3_Database_Upgrade.sql (or use supabase/upgrade-v3.sql inside the ZIP).
-4. Open it using Notepad. Copy the entire file into the SQL Editor and click Run.
-5. The final result should be:
-   Holly & Home v3 ready — existing data retained
-The upgrade is repeatable. It includes the necessary v2 migration as well, so
-you can update straight from v1 or v2. It adds gallery reactions/comments and
-v3 health checking; it does not delete accounts, chats, scores, or previous posts.
-Never run the original setup.sql again against the existing installation.
+WHAT'S NEW
+* Four beautifully written, named invitations for Mum, Dad, Martha and Wilfred.
+* Generate individually or all together; copy the full message or open WhatsApp.
+* One group message contains separately labeled personal invitation links.
+* The invite link opens a personalized Christmas card. No need to type a long code.
+* Each recipient chooses their own username and password; their name is set automatically.
+* After joining and on later logins, the Memory Galore home says "Merry Christmas, [name]!"
+  with a distinct Christmas wish for each person.
+* Family-only access. Lilian remains in the separate couple space.
+* All previous chat, photo gallery, soundtrack, games, prizes and other features remain.
 
-STEP 2 — UPDATE YOUR EXISTING PRIVATE GITHUB REPOSITORY
-1. Download and extract Holly_Home_Memory_Galore_v3.zip to a temporary folder.
-2. Open GitHub Desktop and select your EXISTING Holly & Home repository.
-3. Repository > Show in Explorer (clone it first if it is not on your computer).
-4. Copy ALL extracted contents into the repository root. Choose Replace when asked.
-   Do NOT overwrite/delete .git or commit .env with actual secret keys.
-   Do NOT put the ZIP itself or a nested folder in the repository.
-   Ensure api/, lib/, public/, private/, supabase/ and package.json are at the root.
-5. Keep the repository PRIVATE. This is essential because the photo assets
-   are server-bundled in private/gallery/ and visible to anyone with repo access.
-6. GitHub Desktop: write a commit summary, e.g. Memory Galore v3.
-   Commit to your deployment branch (usually main), then Push origin.
+UPDATE YOUR EXISTING DEPLOYMENT
+IMPORTANT: Use your existing Supabase project and GitHub repository. Your accounts,
+passwords, chat history and other saved data are retained. Don't run setup.sql again.
+Keep the GitHub repository PRIVATE because it contains personal photos.
 
-STEP 3 — VERCEL
-1. Use the existing Vercel project > Deployments.
-2. Wait for the latest GitHub commit to become the Production deployment.
-   If the old version remains, ensure the newly pushed commit is the one deployed.
-3. Keep BOTH current environment variables unchanged:
-   SUPABASE_URL (Config), SUPABASE_SECRET_KEY (Secret; starts sb_secret_).
-   No new variables are required. Keep the project root / output settings as before.
-4. Open your live website URL followed by /api. Expect:
-   {"mode":"live","database":"connected","version":3}
-   DATABASE_SCHEMA means the upgrade SQL might not have run in the correct database.
-   If the version is 2, check the deployed Git commit.
-5. Close and reopen the installed phone app while online; if needed refresh the
-   website in the browser. The service worker uses a new v3 cache for public shell.
+1. UPDATE SUPABASE FIRST
+   Open your existing Holly & Home Supabase project.
+   Go to SQL Editor, choose New query.
+   Open Holly_Home_v4_Database_Upgrade.sql (or supabase/upgrade-v4.sql in the ZIP).
+   Copy the entire script into SQL Editor and click Run.
+   The final success message is:
+   Holly & Home v4 ready — personalized family invitations enabled
+   This script can be run again safely; it upgrades existing v1, v2 or v3 projects.
+   If you get an error, stop and resolve it before updating Vercel.
 
-STEP 4 — EXPERIENCE MEMORY GALORE
-* Logged-out visitors see a festive locked-album teaser and Use my invitation.
-  They cannot retrieve the private gallery photographs. Invitation codes are
-  still the same single-use codes generated using the existing app.
-* Sign in with your existing credentials. Your display name is Alexander, but
-  your username is unchanged. The gallery opens first.
-* Alexander can toggle Family memories / Just us. Lilian has Just us only,
-  and family members only see Family memories. Family invite access did not
-  change. All 16 new photos were placed in Family memories; the earlier
-  Alexander and Lilian photo and two marked AI keepsakes are in Just us.
-* Scroll through the carousel, use filters, preview thumbnails, surprise me,
-  fullscreen, pause slideshow, and love or comment on a memory.
-* Original instrumental music attempts to start after sign-in. Most phones
-  block automatic sound until a tap; select Play music or Slideshow if needed.
-  The audio loops, includes Play/Pause and volume control, and pauses outside
-  the gallery. It has no background audio service when the app is closed.
-* Add memory opens the existing appropriate room's upload form. Upload a
-  photograph with a caption; it will appear in Memory Galore on returning.
-  Uploaded images, comments and hearts are saved in the existing database.
-* Images have been web-optimised and the supplied photographs' metadata removed.
-  Album captions are generic; exact dates, names and places are not inferred
-  where not visible. Remove any picture you do not want to share before deployment.
+2. UPDATE GITHUB (USE THE EXISTING REPOSITORY)
+   Extract Holly_Home_Christmas_Invitations_v4.zip.
+   The files inside it (api, lib, private, public, supabase, tests, package.json,
+   vercel.json, etc.) belong at the repository root, not inside an extra folder.
+   Recommended: GitHub Desktop (https://desktop.github.com/).
+   Clone your existing repository in GitHub Desktop if not already cloned.
+   Open its local folder; copy the extracted CONTENTS into that folder,
+   replacing existing matching files and merging folders.
+   Do not replace the .git folder or remove your real environment settings.
+   In GitHub Desktop, commit the changes with message "Christmas invitations v4",
+   then Push origin. Your existing Vercel integration should redeploy from the
+   connected branch. If necessary, redeploy the newest commit in Vercel.
+   Check Deployments until the new deployment is Ready.
 
-STEP 5 — FAMILY CHRISTMAS CHAMPIONSHIP
-The gallery has a large PLAY BIG. WIN BIG! award card and a championship shortcut.
-Open Games & festive fun or tap the award link.
-* Alexander can announce/edit the real prize. Actual prizes are provided by you;
-  the app does not pay or deliver prizes. No reward amount was invented.
-* 9 family scored games: Christmas Brain Battle, Kenyan Christmas Showdown,
-  Decode the Emoji, Riddle Me This, Quick Logic, Africa Explorer, Family Photo
-  Detective, Festive Word Scramble, and Memory Match (flip tiles).
-* Family charades has a random prompt and a 30-second timer; submit a challenge
-  for host verification, just like the challenge wheel. Unverified performances
-  do not grant points. Couples retain their own separate games and matching quiz.
-* One scored attempt per game per calendar year. Existing prior game scores are
-  retained. Most game wins comes first; points break ties. Tied highest non-zero
-  game scores count as wins. Verified challenges earn 3 points.
-* Scores are calculated by the server from supplied answers or tile turns.
-  The games are casual family games, not tamper-proof competitive software.
+3. NO NEW ENVIRONMENT VARIABLES
+   Keep your existing SUPABASE_URL (Config) and SUPABASE_SECRET_KEY (Secret).
+   You do not need another Supabase project, an anon key, or a new user account.
+   Visit your existing website address with /api at the end. Expect:
+   {"mode":"live","database":"connected","version":4}
+   Refresh the website. If your installed app still displays v3, close and reopen
+   it when online; refresh the page or use a normal browser once.
 
-TEST LOCALLY FIRST (optional)
-Extract the ZIP. With Node.js 20+ installed, double-click START_WINDOWS.bat.
-Open http://localhost:3000. Select Enter as Alexander or use a separate browser
-profile to enter as Lilian. The demo uses temporary data, not your live database.
-Run npm test for automated API and markup tests.
+4. CREATE YOUR INVITATIONS
+   Sign in using your existing Alexander account.
+   Open Family & invitations (desktop), or People (phone).
+   Find "Invite the people you love."
+   Select Mum, Dad, Martha and Wilfred (all are selected by default).
+   Click "Create Christmas invitations" and confirm.
+   If someone has already joined under their name or their earlier labeled invite,
+   their card will say that they have joined.
 
-PRIVACY AND LIMITATIONS
-Private photographs are served by the server only after a valid session and
-room authorization, with no-store caching. The pre-login teaser deliberately
-does not reveal faces or real photos. Do not make the repo public. Server and
-database administrators can access stored data; this is not end-to-end encrypted.
-The original music file is a general, original instrumental asset; personal
-photographs remain private. No full background push notifications are included.
-Existing activity display is limited to the most recent 1,000 rows per room.
-Live Supabase deployment and physical-device playback have not been verified.
+5. SHARE THEM
+   Click "Copy family group invitation" to copy one festive message with four
+   separately labeled links and individual greetings. Paste into your family
+   WhatsApp group. Or click "Share on WhatsApp" and choose the family group.
+   Nothing is automatically sent. You choose the recipient and send yourself.
+   To send privately, use "Copy invitation" or "WhatsApp" on a person's card.
+   If copying is blocked by the browser, manually select and copy the group
+   message or expand "View the full invitation message" on the card.
+
+6. WHAT MUM, DAD, MARTHA AND WILFRED DO
+   Open only their own named invitation.
+   Read Alexander's Christmas card. The app displays their intended name.
+   Choose a username (3–24 letters, digits, underscores) and a password of at
+   least 10 characters. Press Create my account.
+   They will enter Memory Galore and receive their personal Christmas greeting.
+   They can sign in again using the username and password they chose.
+   On Android, use the browser's Install app/Add to Home screen menu.
+   On iPhone, use Safari's Share menu > Add to Home Screen.
+   The music can require tapping Play because of browser autoplay restrictions.
+
+INVITATION SAFETY
+* Each link is a one-use bearer invitation, valid for seven days.
+  Names identify the intended person, but a link cannot verify which human
+  clicked it. Sharing individual invitations in private is safest.
+* If you prefer the family group, tell each person to use only their named link.
+  Do not forward invitations outside the intended group.
+* New personal invitations for selected names revoke their earlier unused
+  same-name family links. Already joined active family members are skipped.
+* Links are displayed when generated; the database stores only their hashes.
+  Copy the messages before closing the page. If a link is lost or expired,
+  generate a replacement for that person. Invitation history tracks claims.
+* The family members cannot access Alexander and Lilian's private chat or album.
+
+LOCAL TEST (optional)
+Run START_WINDOWS.bat or npm run dev, open localhost:3000, select Alexander,
+create invitations and claim one in an incognito window. Local demo accounts and
+messages are temporary. Do not send localhost links to relatives: generate real
+invitations from the deployed HTTPS website instead.
+
+VALIDATION
+Eight automated tests passed, covering the original app, named invites, invalid
+and reused links, canonical recipient names, replacement, already joined members,
+and family/couple access. The production Supabase project and Vercel deployment
+were not accessed or changed here. Run the SQL and verify /api after deploying.

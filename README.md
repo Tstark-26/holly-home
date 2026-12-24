@@ -1,8 +1,10 @@
-# Holly & Home — Memory Galore v3
+# Holly & Home — Christmas Invitations v4
 
-**Already deployed? Read UPDATE_GUIDE.txt first. Run only supabase/upgrade-v3.sql in your existing database before updating the existing GitHub repository. Do not run the original setup.sql again.**
+**Already deployed? Read UPDATE_GUIDE.txt first. Run only supabase/upgrade-v4.sql in your existing database before updating the existing GitHub repository. Do not run the original setup.sql again.**
 
-New features: Games & festive fun, prize leaderboard, challenge wheel, Kenyan jokes, virtual surprises, matching couples quiz, room-specific memory wall, polls, annual celebrations, gratitude wall, sealed time capsules, family Secret Santa and family connections. Lilian is now restricted to the couple room. Alexander can choose both rooms. Existing usernames and passwords remain unchanged.
+V4: personalized single-use Christmas cards for Mum, Dad, Martha and Wilfred; copy the whole family invitation or share individually on WhatsApp; welcoming messages before joining and after sign-in.
+
+Existing features: Games & festive fun, prize leaderboard, challenge wheel, Kenyan jokes, virtual surprises, matching couples quiz, room-specific memory wall, polls, annual celebrations, gratitude wall, sealed time capsules, family Secret Santa and family connections. Lilian is now restricted to the couple room. Alexander can choose both rooms. Existing usernames and passwords remain unchanged.
 
 A private, installable Christmas chat app for Alexander and Lilian, with a separate invite-only Family Lounge. It includes two personalized AI-created Christmas artworks inspired by the supplied couple photo. Personal artwork is bundled outside the public directory and is served only after a valid couple-room login. Keep the source repository private and share the deployment link only with intended people.
 
@@ -29,7 +31,7 @@ This project intentionally avoids Supabase Authentication user creation, anon/le
 3. Open the included file `supabase/setup.sql` in Notepad or VS Code; copy the complete text and paste it into SQL Editor.
 4. Click Run once. The final query returns TWO rows, with role, label, and private_invitation_code: owner/Alexander and partner/Lilian.
 5. Copy and store BOTH codes privately. The owner code belongs to Alexander; the partner code belongs to Lilian. Each code is single-use and expires after 7 days. Do not share screenshots of them.
-6. In Table Editor, verify holly_members, holly_invites, holly_sessions, holly_messages, holly_reactions, and holly_limits exist. Then run supabase/upgrade-v3.sql as a separate query to add v2 activities. Leave all RLS protections enabled. If Data API is disabled, enable it and expose public schema (without granting anon/authenticated table permissions).
+6. In Table Editor, verify holly_members, holly_invites, holly_sessions, holly_messages, holly_reactions, and holly_limits exist. Then run supabase/upgrade-v4.sql as a separate query to add v2 activities. Leave all RLS protections enabled. If Data API is disabled, enable it and expose public schema (without granting anon/authenticated table permissions).
 
 **Do NOT create users under Authentication > Users.** Account setup happens inside the app using the codes.
 

@@ -17,7 +17,7 @@ test('two-way chat, distinct rooms, reactions, private assets, invitation lifecy
  assert.equal((await request('removeMember',{id:cousin.body.user.id},owner.cookie)).status,200);assert.equal((await request('sync',{room:'family'},cousin.cookie)).status,401);assert.equal((await request('logout',{},owner.cookie)).status,200);assert.equal((await request('me',{},owner.cookie)).status,401);
  assert.equal((await request('login',{demo:'owner'},'',{headers:{origin:'https://other.example'}})).status,403);
 });
-test('modern Supabase key sent as apikey only; health reports actual database response',async()=>{const oldFetch=global.fetch;process.env.SUPABASE_URL='https://sample.supabase.co';process.env.SUPABASE_SECRET_KEY='sb_secret_TEST_ONLY';let seen=false;global.fetch=async(url,opts)=>{assert(url.endsWith('/rest/v1/rpc/holly_v2_health'));assert.equal(opts.headers.apikey,'sb_secret_TEST_ONLY');assert.equal(opts.headers.Authorization,undefined);seen=true;return {ok:true,status:200,json:async()=>true}};try{assert.deepEqual(await S.health(),{mode:'live',database:'connected',version:2});assert(seen);global.fetch=async()=>({ok:false,status:401,json:async()=>({code:'invalid'})});const bad=await S.health();assert.equal(bad.database,'error');assert.equal(bad.code,'DATABASE_AUTH')}finally{global.fetch=oldFetch;delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SECRET_KEY}});
+test('modern Supabase key sent as apikey only; health reports actual database response',async()=>{const oldFetch=global.fetch;process.env.SUPABASE_URL='https://sample.supabase.co';process.env.SUPABASE_SECRET_KEY='sb_secret_TEST_ONLY';let seen=false;global.fetch=async(url,opts)=>{assert(url.endsWith('/rest/v1/rpc/holly_v3_health'));assert.equal(opts.headers.apikey,'sb_secret_TEST_ONLY');assert.equal(opts.headers.Authorization,undefined);seen=true;return {ok:true,status:200,json:async()=>true}};try{assert.deepEqual(await S.health(),{mode:'live',database:'connected',version:3});assert(seen);global.fetch=async()=>({ok:false,status:401,json:async()=>({code:'invalid'})});const bad=await S.health();assert.equal(bad.database,'error');assert.equal(bad.code,'DATABASE_AUTH')}finally{global.fetch=oldFetch;delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SECRET_KEY}});
 
 test('v2: Alexander, isolated activities, secret santa, scores, memories, ballots and time capsule',async()=>{
  const owner=await request('login',{demo:'owner'}),partner=await request('login',{demo:'partner'});
@@ -73,11 +73,54 @@ test('v2 festive screen renders every section for its room and uses authorized s
  const root={innerHTML:'',addEventListener(type,fn){events[type]=fn},replaceChildren(){this.innerHTML=''}};
  const context=vm.createContext({window:{},$:id=>id==='festiveView'?root:null,esc:s=>String(s??'').replace(/[<>&"']/g,'?'),api:async(action,b)=>action==='festiveState'?F.state(u,b.scope):F.alerts(u),toast(){},setInterval(){return 1},clearInterval(){},setTimeout(){},clearTimeout(){},console,Date,Math,user:u});
  vm.runInContext(fs.readFileSync(require.resolve('../public/festive.js'),'utf8'),context);
- context.window.Festive.start(u);context.window.Festive.open();await new Promise(r=>setTimeout(r,30));
+ context.window.Festive.start(u);context.window.Festive.open('couple');await new Promise(r=>setTimeout(r,30));
  assert(root.innerHTML.includes('BIG WINNERS! BIG PRIZES!'));
  const click=async(dataset)=>{await events.click({target:{closest(){return {dataset}}}});await new Promise(r=>setTimeout(r,10))};
  for(const [tab,label] of [['games','How well do you know us?'],['challenges','Christmas challenge wheel'],['memories','Memory wall'],['polls','Open polls'],['celebrations','Celebrations & reminders'],['gratitude','Gratitude wall'],['capsules','Sealed and opened capsules']]){await click({tab});assert(root.innerHTML.includes(label),tab)}
  await click({scope:'family'});for(const [tab,label] of [['games','Season leaderboard'],['santa','Secret Santa'],['tree','Our family connections']]){await click({tab});assert(root.innerHTML.includes(label),tab)}
  assert(!root.innerHTML.includes('How well do you know us?'));
  context.window.Festive.stop();
+});
+
+test('v3: private gallery, reactions, comments, new scored games',async()=>{
+ const owner=await request('login',{demo:'owner'}),partner=await request('login',{demo:'partner'});
+ const inv=await request('invite',{label:'Gallery tester',role:'family'},owner.cookie),family=await request('join',{code:inv.body.invite.code,display_name:'Gallery Cousin',username:'gallery_cousin',password:'ChristmasTest123!'});
+ const st=(r,scope)=>request('galleryState',{scope},r.cookie);
+ assert.equal((await request('galleryState',{scope:'family'})).status,401);
+ assert.equal((await st(partner,'family')).status,403);assert.equal((await st(family,'couple')).status,403);
+ const f=(await st(family,'family')).body;assert.equal(f.photos.length,16);assert(f.photos.every(x=>x.scope==='family'&&!('file'in x)));
+ const c=(await st(partner,'couple')).body;assert.equal(c.photos.length,3);assert(c.photos.every(x=>x.scope==='couple'));
+ assert.equal((await request('',{},'',{method:'GET',url:'/api?galleryPhoto=family-01'})).status,401);
+ assert.equal((await request('',{},partner.cookie,{method:'GET',url:'/api?galleryPhoto=family-01'})).status,403);
+ assert.equal((await request('',{},family.cookie,{method:'GET',url:'/api?galleryPhoto=couple-01'})).status,403);
+ const image=await request('',{},family.cookie,{method:'GET',url:'/api?galleryPhoto=family-01'});assert.equal(image.status,200);assert.equal(image.headers['Cache-Control'],'private, no-store');
+ const w=(r,scope,kind,payload)=>request('festiveWrite',{scope,kind,payload},r.cookie);
+ assert.equal((await w(family,'family','galleryComment',{photoId:'family-01',text:'So much joy!'})).status,201);
+ assert.equal((await w(family,'family','galleryHeart',{photoId:'family-01'})).status,201);
+ assert.equal((await w(family,'family','galleryHeart',{photoId:'family-01'})).status,409);
+ assert.equal((await w(family,'family','galleryComment',{photoId:'couple-01',text:'Not allowed'})).status,404);
+ assert((await st(owner,'family')).body.items.some(x=>x.kind==='galleryComment'&&x.payload.text==='So much joy!'));
+ assert(!(await st(owner,'couple')).body.items.some(x=>x.payload.text==='So much joy!'));
+ const games=(await request('festiveState',{scope:'family'},family.cookie)).body.games;
+ assert.equal(Object.keys(games).length,9);assert(games.pairs.board.length===10);assert(!games.love);
+ assert.equal((await w(family,'family','game',{game:'scramble',answers:['chapati','christmas','family','nyama','gratitude']})).body.score,5);
+ assert.equal((await w(family,'family','game',{game:'pairs',answers:[[0,0]]})).status,400);
+ const groups=Object.values(games.pairs.board.reduce((a,x,i)=>{(a[x]||=[]).push(i);return a},{}));
+ assert.equal((await w(family,'family','game',{game:'pairs',answers:groups})).body.score,5);
+ assert.equal((await w(family,'family','game',{game:'pairs',answers:groups})).status,409);
+ assert.equal((await w(partner,'couple','game',{game:'memories',answers:[1,0,2,0,2]})).status,400);
+ assert.equal((await w(family,'family','game',{game:'memories',answers:[1,0,2,0,2]})).body.score,5);
+ assert((await st(owner,'family')).body.standings.some(x=>x.name==='Gallery Cousin'&&x.wins>=3));
+});
+
+test('v3 gallery markup unlocks only the matching album and provides music and championship controls',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),F=require('../lib/festive'),G=require('../lib/gallery');
+ const u=(await S.login({demo:'owner'})).user,v=(await S.login({demo:'partner'})).user;
+ const els=new Map();const el=id=>{if(!els.has(id))els.set(id,{innerHTML:'',hidden:false,textContent:'',addEventListener(){},replaceChildren(){this.innerHTML=''},querySelector(){return null}});return els.get(id)};
+ class AudioMock{constructor(){this.paused=true;this.volume=.45;this.currentTime=0}addEventListener(){} async play(){this.paused=false}pause(){this.paused=true}}
+ let active=u;
+ const ctx=vm.createContext({window:{matchMedia:()=>({matches:true})},user:null,view:'gallery',Audio:AudioMock,$:el,document:{addEventListener(){}},esc:x=>String(x??'').replace(/[<>&"']/g,'?'),api:async(action,b)=>{const st=await F.state(active,b.scope);return {photos:G.items(active,b.scope),items:st.items,standings:st.standings,games:Object.keys(st.games).length,year:st.year}},setInterval(){return 1},clearInterval(){},toast(){},encodeURIComponent,Date,Math});
+ vm.runInContext(fs.readFileSync(require.resolve('../public/gallery.js'),'utf8'),ctx);
+ ctx.window.Gallery.start(u);ctx.window.Gallery.open();await new Promise(r=>setTimeout(r,35));assert(el('galleryView').innerHTML.includes('PLAY BIG. WIN BIG!'));assert(el('galleryView').innerHTML.includes('9 GAME CHAMPIONSHIP'));assert(el('galleryThumbs').innerHTML.includes('family-16'));assert(!el('galleryThumbs').innerHTML.includes('couple-01'));assert(el('gallerySlide').innerHTML.includes('Mambrui'));
+ active=v;ctx.window.Gallery.start(v);ctx.window.Gallery.open();await new Promise(r=>setTimeout(r,25));assert(el('gallerySlide').innerHTML.includes('Our little story'));assert(el('galleryThumbs').innerHTML.includes('couple-01'));assert(!el('galleryThumbs').innerHTML.includes('family-16'));ctx.window.Gallery.stop();
 });

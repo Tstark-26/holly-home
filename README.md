@@ -1,6 +1,6 @@
-# Holly & Home — Christmas together v2
+# Holly & Home — Memory Galore v3
 
-**Already deployed? Read UPDATE_GUIDE.txt first. Run only supabase/upgrade-v2.sql in your existing database before updating the existing GitHub repository. Do not run the original setup.sql again.**
+**Already deployed? Read UPDATE_GUIDE.txt first. Run only supabase/upgrade-v3.sql in your existing database before updating the existing GitHub repository. Do not run the original setup.sql again.**
 
 New features: Games & festive fun, prize leaderboard, challenge wheel, Kenyan jokes, virtual surprises, matching couples quiz, room-specific memory wall, polls, annual celebrations, gratitude wall, sealed time capsules, family Secret Santa and family connections. Lilian is now restricted to the couple room. Alexander can choose both rooms. Existing usernames and passwords remain unchanged.
 
@@ -29,7 +29,7 @@ This project intentionally avoids Supabase Authentication user creation, anon/le
 3. Open the included file `supabase/setup.sql` in Notepad or VS Code; copy the complete text and paste it into SQL Editor.
 4. Click Run once. The final query returns TWO rows, with role, label, and private_invitation_code: owner/Alexander and partner/Lilian.
 5. Copy and store BOTH codes privately. The owner code belongs to Alexander; the partner code belongs to Lilian. Each code is single-use and expires after 7 days. Do not share screenshots of them.
-6. In Table Editor, verify holly_members, holly_invites, holly_sessions, holly_messages, holly_reactions, and holly_limits exist. Then run supabase/upgrade-v2.sql as a separate query to add v2 activities. Leave all RLS protections enabled. If Data API is disabled, enable it and expose public schema (without granting anon/authenticated table permissions).
+6. In Table Editor, verify holly_members, holly_invites, holly_sessions, holly_messages, holly_reactions, and holly_limits exist. Then run supabase/upgrade-v3.sql as a separate query to add v2 activities. Leave all RLS protections enabled. If Data API is disabled, enable it and expose public schema (without granting anon/authenticated table permissions).
 
 **Do NOT create users under Authentication > Users.** Account setup happens inside the app using the codes.
 
@@ -77,7 +77,7 @@ Save and redeploy after setting both variables. Deploy as a personal, non-commer
 
 Open the deployment's /api address (https://YOUR-APP.vercel.app/api).
 
-Expected: {"mode":"live","database":"connected","version":2}
+Expected: {"mode":"live","database":"connected","version":3}
 
 Unlike a configuration-only test, this calls a database function. If database:error appears, the response includes a safe diagnostic code:
 - DATABASE_CONFIG: project URL missing or incorrect key type; must use the new sb_secret_ key.
@@ -140,3 +140,8 @@ Automated API tests cover separate Alexander/Lilian sessions, bidirectional chat
 ## v2 verification
 
 The automated test suite checks account and room isolation, scored games, private couples quiz, Secret Santa recipient visibility, polls, challenge approval, sealed time capsules, memory access, celebration records, prizes, family connections and v2 screen markup. Actual live Supabase/Vercel deployment, rendered browser UI and phone installation have not been verified in this environment.
+
+
+## Version 3
+
+See UPDATE_GUIDE.txt for the current upgrade process. Memory Galore is the first screen after sign-in, with separate family and couple albums, original generated instrumental music, slideshow controls, new reactions and comments, and a larger family championship. For a fresh install, run setup.sql and then upgrade-v3.sql. For an existing install, use upgrade-v3.sql only.

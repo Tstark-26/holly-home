@@ -1,4 +1,4 @@
-const D=require('../lib/domain'),S=require('../lib/store'),F=require('../lib/festive');
+const D=require('../lib/domain'),S=require('../lib/store'),F=require('../lib/festive'),G=require('../lib/gallery');
 const fs=require('node:fs'),path=require('node:path');
 const MAX=360000,COOKIE='holly_session',assets={portrait:'portrait.webp',card:'card.webp'};
 function respond(res,status,json){res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.end(JSON.stringify(json))}
@@ -7,6 +7,7 @@ function token(req){const v=String(req.headers.cookie||'').split(';').map(x=>x.t
 async function read(req){if(req.body!==undefined){let b=req.body;if(typeof b==='string'){if(b.length>MAX)throw new D.AppError('Request too large.',413);try{b=JSON.parse(b)}catch{throw new D.AppError('Invalid request.')}}if(!b||typeof b!=='object'||Array.isArray(b)||JSON.stringify(b).length>MAX)throw new D.AppError('Invalid request.');return b}let chunks=[],n=0;for await(const c of req){n+=c.length;if(n>MAX)throw new D.AppError('Request too large.',413);chunks.push(c)}try{const b=JSON.parse(Buffer.concat(chunks).toString());if(!b||typeof b!=='object'||Array.isArray(b))throw Error();return b}catch{throw new D.AppError('Invalid request.')}}
 module.exports=async function(req,res){try{const url=new URL(req.url||'/api','http://localhost');
  if(req.method==='GET'){
+  const gal=url.searchParams.get('galleryPhoto');if(gal){const u=await S.authorize(token(req)),data=G.asset(u,gal);res.statusCode=200;res.setHeader('Content-Type','image/webp');res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');res.end(data);return}
   const asset=url.searchParams.get('asset');if(asset){if(!Object.hasOwn(assets,asset))throw new D.AppError('Photo not found.',404);const u=await S.authorize(token(req));D.room(u,'couple');const f=path.join(__dirname,'..','private',assets[asset]);if(!fs.existsSync(f))throw new D.AppError('Photo missing.',404);res.statusCode=200;res.setHeader('Content-Type','image/webp');res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');res.end(fs.readFileSync(f));return}
   return respond(res,200,await S.health());
  }
@@ -22,6 +23,7 @@ module.exports=async function(req,res){try{const url=new URL(req.url||'/api','ht
  if(action==='send'){await S.limit('send',u.id);return respond(res,201,{message:await S.send(u,b)})}
  if(action==='react'){await S.react(u,b);return respond(res,200,{ok:true})}
  if(action==='deleteMessage'){await S.removeMessage(u,b.id);return respond(res,200,{ok:true})}
+ if(action==='galleryState'){const g=G.items(u,b.scope),f=await F.state(u,b.scope);return respond(res,200,{photos:g,items:f.items.filter(x=>['memory','galleryComment','galleryHeart'].includes(x.kind)),standings:f.standings,prize:f.items.find(x=>x.kind==='prize'&&x.payload.year===f.year),games:Object.keys(f.games).length,year:f.year});}
  if(action==='festiveState')return respond(res,200,await F.state(u,b.scope));
  if(action==='festiveWrite'){await S.limit('festive',u.id);return respond(res,201,await F.write(u,b));}
  if(action==='festivePhoto')return respond(res,200,await F.photo(u,b));

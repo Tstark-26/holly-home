@@ -1,0 +1,106 @@
+HOLLY & HOME — CHRISTMAS TOGETHER v2
+====================================
+
+UPDATE YOUR EXISTING LIVE HOLLY & HOME APP
+Do NOT create a new Supabase project or a new Vercel project.
+Do NOT run the old setup.sql on your existing database.
+Do NOT delete any tables, users, messages or environment variables.
+
+STEP 1 — UPGRADE THE EXISTING DATABASE
+1. Sign in at https://supabase.com/dashboard.
+2. Select the same Holly & Home project that your Vercel site already uses.
+3. Click SQL Editor, then New query.
+4. Open supabase/upgrade-v2.sql from the extracted ZIP (or the separately supplied SQL file).
+5. Copy ALL its text, paste in SQL Editor and click Run.
+6. Confirm the result: "Holly & Home v2 ready — existing data retained".
+   The migration adds holly_festive, updates Alexander's display name, changes the room guard,
+   and adds a database health check. It is safe to run again if needed.
+   Existing accounts, usernames, passwords, sessions, invitations and messages are retained.
+   Earlier family messages from Lilian (if any) are not automatically deleted.
+   A fresh app installation requires setup.sql FIRST, then upgrade-v2.sql.
+
+STEP 2 — UPDATE THE EXISTING GITHUB REPOSITORY
+1. Download and extract Holly_Home_Christmas_Chat_v2.zip into a temporary folder.
+2. Open GitHub Desktop and select your EXISTING private holly-home repository.
+   If it is not on your computer, use File > Clone Repository.
+3. Click Repository > Show in Explorer (or open the local repository folder).
+4. Copy ALL the files and folders from inside the extracted ZIP directly into the
+   repository root. Choose Replace the files in the destination.
+   Do not copy the ZIP itself or put the contents in a second holly-home folder.
+   Do not delete .git. Keep your repository PRIVATE.
+   At the repository root you should see api/, lib/, private/, public/, supabase/,
+   tests/, package.json, vercel.json and START_WINDOWS.bat.
+5. Back in GitHub Desktop, review the changes. Enter a summary such as
+   "Holly & Home v2 festive playground", then Commit to main and Push origin.
+   (If the deployment branch is different, commit/push to that branch.)
+   Do not commit any existing .env files or actual secrets.
+
+STEP 3 — DEPLOY
+1. Open your EXISTING Vercel Holly & Home project > Deployments.
+2. Wait for the new GitHub commit to deploy. If it does not deploy automatically,
+   deploy the latest commit from the connected repository, rather than redeploying
+   an older commit. Confirm that the new deployment is the Production deployment.
+3. Keep the same two environment variables:
+   Config: SUPABASE_URL = your actual project URL.
+   Secret: SUPABASE_SECRET_KEY = your actual sb_secret_ key.
+   No new variables or secret keys are required.
+4. Open your live site address followed by /api. Expected:
+   {"mode":"live","database":"connected","version":2}
+   If DATABASE_SCHEMA appears, ensure upgrade-v2.sql ran in the same project.
+   If you still see only the original response without version:2, check the
+   Production deployment and the Git commit. If the interface looks old,
+   close and reopen the installed app; refresh the site once online.
+
+STEP 4 — CHECK YOUR ACCOUNTS AND PLAY
+1. Sign in with your EXISTING username and password. Your visible name will now be
+   Alexander. Your username (e.g. alex) has not changed. Lilian uses her existing login.
+2. Alexander: choose Fun & games. Toggle Just us or Family playground.
+3. Lilian: she can use Just us, Keepsakes and the private couples playground.
+   She cannot open Family Lounge, family members or family games.
+   Family members can access the Family Lounge, their own family playground and people.
+   They cannot access your private couple messages or couple activities.
+4. In Fun & games, click Announce a prize. Choose the actual prize and description.
+   Game winners are ranked by the number of games won first, then points. Each
+   correct game answer = 1 point. Each verified challenge = 3 points.
+   Tied highest non-zero game scores each count as a win. The host awards real prizes
+   manually; no payment or automatic prize fulfilment is included.
+5. Test a game, share a joke, send a hug, upload an image to the Memory Wall,
+   vote in a poll or add a celebration.
+6. For Secret Santa, invite family members first. Draw once per calendar year with
+   at least two active family participants (including Alexander). The recipients are
+   randomized and each participant only sees their own assigned recipient.
+   Late joiners are not included in that year's existing draw.
+7. Family challenges must be verified by Alexander. Host self-claims are not scored.
+8. In Family Tree, Alexander can add labelled relationships between registered
+   members. Select a name to view related connections.
+9. Time capsule notes open on 25 December of the following calendar year, at Kenya
+   midnight. They are hidden from the normal app view before that date.
+10. Enable device alerts in the playground; allow browser permission if prompted.
+    New-message alerts operate while the app is open and connected. There is no
+    background push when the app is closed. Celebration reminders appear in the app.
+
+WHAT ELSE IS NEW
+Christmas and New Year live countdowns, Kenyan jokes and compliments, animated
+virtual hugs/cheer (couple kisses), Would You Rather, private couples match quiz,
+Christmas trivia, Kenyan trivia, emoji decoding, couple-only Love & Laughs quiz,
+spin-the-wheel dares, challenge board, room-specific memory photos, polls,
+celebrations, gratitude wall, time capsule, prize board, Secret Santa and family tree.
+
+LOCAL TESTING
+Extract the ZIP elsewhere and double-click START_WINDOWS.bat (Node.js 20+ required).
+Open http://localhost:3000 and enter as Alexander. Open a separate browser profile
+or incognito window to enter as Lilian. The local demo resets whenever the server
+restarts. Invite a mock family member if you want to test family activities.
+Run npm test for automated coverage. No npm dependencies are needed.
+
+IMPORTANT NOTES
+The SQL migration and new code must BOTH be deployed for the full change.
+Your private photos are protected by the app's account and room authorization.
+Do not publish the GitHub repo. This is not an end-to-end encrypted messenger.
+Database/repository administrators can access stored information. Memory photos
+are compressed into JPEGs; content and scores are retained in the existing
+database. Use only photos you have permission to share. This version has a
+1,000-record activity history per room in its current view. For larger use,
+add pagination and separate private object storage for photos.
+There are no automatic prize payments or full background push notifications.
+Keep your original deployment and backups until you verify the update.

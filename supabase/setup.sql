@@ -117,7 +117,7 @@ create trigger holly_message_guard before insert on public.holly_messages for ea
 commit;
 set search_path = public, extensions;
 with codes as materialized (
- select 'owner'::text as role,'Alex'::text as label,encode(gen_random_bytes(20),'hex') as code
+ select 'owner'::text as role,'Alexander'::text as label,encode(gen_random_bytes(20),'hex') as code
  union all
  select 'partner','Lilian',encode(gen_random_bytes(20),'hex')
 ), inserted as (

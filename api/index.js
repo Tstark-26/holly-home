@@ -1,6 +1,6 @@
-const D=require('../lib/domain'),S=require('../lib/store');
+const D=require('../lib/domain'),S=require('../lib/store'),F=require('../lib/festive');
 const fs=require('node:fs'),path=require('node:path');
-const MAX=8000,COOKIE='holly_session',assets={portrait:'portrait.webp',card:'card.webp'};
+const MAX=360000,COOKIE='holly_session',assets={portrait:'portrait.webp',card:'card.webp'};
 function respond(res,status,json){res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.end(JSON.stringify(json))}
 function sessionCookie(req,res,token,maxAge=2592000){const secure=Boolean(process.env.VERCEL)||String(req.headers['x-forwarded-proto'])==='https'||req.socket?.encrypted;res.setHeader('Set-Cookie',COOKIE+'='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(secure?'; Secure':''))}
 function token(req){const v=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE+'='));return v?v.slice(COOKIE.length+1):''}
@@ -17,11 +17,15 @@ module.exports=async function(req,res){try{const url=new URL(req.url||'/api','ht
  if(action==='login'||action==='join'){await S.limit(action,ip);const r=await (action==='login'?S.login(b):S.join(b));sessionCookie(req,res,r.token);return respond(res,200,{user:r.user,mode:S.mode()})}
  if(action==='logout'){await S.signOut(t);sessionCookie(req,res,'',0);return respond(res,200,{ok:true})}
  const u=await S.authorize(t);
- if(action==='me')return respond(res,200,{user:u,mode:S.mode(),rooms:['family',...(D.canRoom(u,'couple')?['couple']:[])]});
+ if(action==='me')return respond(res,200,{user:u,mode:S.mode(),rooms:['couple','family'].filter(r=>D.canRoom(u,r))});
  if(action==='sync')return respond(res,200,{messages:await S.messages(u,b.room),user:u});
  if(action==='send'){await S.limit('send',u.id);return respond(res,201,{message:await S.send(u,b)})}
  if(action==='react'){await S.react(u,b);return respond(res,200,{ok:true})}
  if(action==='deleteMessage'){await S.removeMessage(u,b.id);return respond(res,200,{ok:true})}
+ if(action==='festiveState')return respond(res,200,await F.state(u,b.scope));
+ if(action==='festiveWrite'){await S.limit('festive',u.id);return respond(res,201,await F.write(u,b));}
+ if(action==='festivePhoto')return respond(res,200,await F.photo(u,b));
+ if(action==='alerts')return respond(res,200,await F.alerts(u));
  if(action==='members')return respond(res,200,{members:await S.members(u)});
  if(action==='invite'){await S.limit('invite',u.id);return respond(res,201,{invite:await S.invite(u,b)})}
  if(action==='invites')return respond(res,200,{invites:await S.invites(u)});

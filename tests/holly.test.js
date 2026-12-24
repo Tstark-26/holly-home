@@ -17,4 +17,67 @@ test('two-way chat, distinct rooms, reactions, private assets, invitation lifecy
  assert.equal((await request('removeMember',{id:cousin.body.user.id},owner.cookie)).status,200);assert.equal((await request('sync',{room:'family'},cousin.cookie)).status,401);assert.equal((await request('logout',{},owner.cookie)).status,200);assert.equal((await request('me',{},owner.cookie)).status,401);
  assert.equal((await request('login',{demo:'owner'},'',{headers:{origin:'https://other.example'}})).status,403);
 });
-test('modern Supabase key sent as apikey only; health reports actual database response',async()=>{const oldFetch=global.fetch;process.env.SUPABASE_URL='https://sample.supabase.co';process.env.SUPABASE_SECRET_KEY='sb_secret_TEST_ONLY';let seen=false;global.fetch=async(url,opts)=>{assert(url.endsWith('/rest/v1/rpc/holly_health'));assert.equal(opts.headers.apikey,'sb_secret_TEST_ONLY');assert.equal(opts.headers.Authorization,undefined);seen=true;return {ok:true,status:200,json:async()=>true}};try{assert.deepEqual(await S.health(),{mode:'live',database:'connected'});assert(seen);global.fetch=async()=>({ok:false,status:401,json:async()=>({code:'invalid'})});const bad=await S.health();assert.equal(bad.database,'error');assert.equal(bad.code,'DATABASE_AUTH')}finally{global.fetch=oldFetch;delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SECRET_KEY}});
+test('modern Supabase key sent as apikey only; health reports actual database response',async()=>{const oldFetch=global.fetch;process.env.SUPABASE_URL='https://sample.supabase.co';process.env.SUPABASE_SECRET_KEY='sb_secret_TEST_ONLY';let seen=false;global.fetch=async(url,opts)=>{assert(url.endsWith('/rest/v1/rpc/holly_v2_health'));assert.equal(opts.headers.apikey,'sb_secret_TEST_ONLY');assert.equal(opts.headers.Authorization,undefined);seen=true;return {ok:true,status:200,json:async()=>true}};try{assert.deepEqual(await S.health(),{mode:'live',database:'connected',version:2});assert(seen);global.fetch=async()=>({ok:false,status:401,json:async()=>({code:'invalid'})});const bad=await S.health();assert.equal(bad.database,'error');assert.equal(bad.code,'DATABASE_AUTH')}finally{global.fetch=oldFetch;delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SECRET_KEY}});
+
+test('v2: Alexander, isolated activities, secret santa, scores, memories, ballots and time capsule',async()=>{
+ const owner=await request('login',{demo:'owner'}),partner=await request('login',{demo:'partner'});
+ assert.equal(owner.body.user.display_name,'Alexander');assert.deepEqual((await request('me',{},partner.cookie)).body.rooms,['couple']);
+ assert.equal((await request('sync',{room:'family'},partner.cookie)).status,403);
+ assert.equal((await request('send',{id:crypto.randomUUID(),room:'family',body:'Forbidden'},partner.cookie)).status,403);
+ const inv=await request('invite',{label:'Family Test 2',role:'family'},owner.cookie);
+ const family=await request('join',{code:inv.body.invite.code,display_name:'Test Aunt',username:'aunt_test',password:'ChristmasTest123!'});
+ assert.equal(family.status,200);
+ const w=(r,scope,kind,payload)=>request('festiveWrite',{scope,kind,payload},r.cookie);
+ const st=(r,scope)=>request('festiveState',{scope},r.cookie);
+ assert.equal((await st(partner,'family')).status,403);assert.equal((await st(family,'couple')).status,403);
+ assert(!(await request('members',{},partner.cookie)).body.members.some(m=>m.role==='family'));
+ assert(!(await request('members',{},family.cookie)).body.members.some(m=>m.role==='partner'));
+ assert.equal((await w(owner,'couple','gratitude',{text:'Private gratitude'})).status,201);
+ assert.equal((await w(family,'family','gratitude',{text:'Public-to-family gratitude'})).status,201);
+ assert(!(await st(owner,'family')).body.items.some(x=>x.payload.text==='Private gratitude'));
+ assert(!(await st(owner,'couple')).body.items.some(x=>x.payload.text==='Public-to-family gratitude'));
+ const poll=await w(owner,'family','poll',{question:'Lunch?',options:['Chapati','Pilau']});assert.equal(poll.status,201);
+ assert.equal((await w(family,'family','vote',{poll:poll.body.id,choice:0})).status,201);
+ assert.equal((await w(family,'family','vote',{poll:poll.body.id,choice:1})).status,409);
+ let s=(await st(owner,'family')).body;assert.deepEqual(s.items.find(x=>x.id===poll.body.id).payload.counts,[1,0]);
+ assert.equal((await w(owner,'family','capsule',{text:'Secret future text'})).status,201);
+ const capsule=(await st(owner,'family')).body.items.find(x=>x.kind==='capsule');
+ assert(capsule.payload.locked);assert.equal(capsule.payload.text,null);
+ assert.equal((await w(owner,'family','game',{game:'trivia',answers:[0,1,2,1,2]})).body.score,5);
+ assert.equal((await w(family,'family','game',{game:'trivia',answers:[0,1,0,0,0]})).body.score,2);
+ assert.equal((await w(owner,'family','game',{game:'trivia',answers:[0,1,2,1,2]})).status,409);
+ assert.equal((await w(family,'family','game',{game:'love',answers:[0,1,2,1,2]})).status,400);
+ s=(await st(owner,'family')).body;assert.equal(s.standings[0].name,'Alexander');assert.equal(s.standings[0].wins,1);assert.equal(s.standings[0].score,5);assert.equal(s.games.trivia.questions[0].length,2);
+ const quiz=[0,1,2,3,0,1];assert.equal((await w(owner,'couple','couplequiz',{answers:quiz})).status,201);
+ s=(await st(partner,'couple')).body;assert.equal(s.quiz.ready,false);assert(!('results'in s.quiz));assert.equal((await w(partner,'couple','couplequiz',{answers:quiz})).status,201);assert.equal((await st(owner,'couple')).body.quiz.matches,6);
+ assert.equal((await w(family,'family','santa',{})).status,403);assert.equal((await w(owner,'family','santa',{})).status,201);
+ const santa=(await st(owner,'family')).body.items.find(x=>x.kind==='santa'),santa2=(await st(family,'family')).body.items.find(x=>x.kind==='santa');assert.equal(santa.payload.recipient,'Test Aunt');assert.equal(santa2.payload.recipient,'Alexander');assert(!('assignments'in santa.payload));assert.equal((await w(owner,'family','santa',{})).status,409);
+ const challenge=await w(owner,'family','challenge',{text:'Tell a joke'});const claim=await w(family,'family','claim',{challenge:challenge.body.id,note:'Done!'});
+ assert.equal((await w(owner,'family','approval',{claim:claim.body.id})).status,201);assert.equal((await w(family,'family','approval',{claim:claim.body.id})).status,403);
+ assert.equal((await w(owner,'family','prize',{title:'Christmas trophy',details:'Winner gets a trophy'})).status,201);
+ assert.equal((await w(owner,'family','tree',{from:owner.body.user.id,to:family.body.user.id,relationship:'relative of'})).status,201);
+ assert.equal((await w(owner,'family','celebration',{name:'Birthday',type:'Birthday',date:'2030-06-12'})).status,201);
+ assert.equal((await w(partner,'couple','hug',{type:'kiss'})).status,201);assert((await request('sync',{room:'couple'},owner.cookie)).body.messages.some(m=>m.body.startsWith('💋')));
+ const jpeg='data:image/jpeg;base64,'+Buffer.from([255,216,255,217]).toString('base64');
+ const memory=await w(owner,'couple','memory',{caption:'Private photo',photo:jpeg});assert.equal(memory.status,201);
+ const priv=(await st(owner,'couple')).body.items.find(x=>x.id===memory.body.id);assert(!('photo'in priv.payload));
+ assert.equal((await request('festivePhoto',{scope:'family',id:memory.body.id},family.cookie)).status,404);
+ assert.equal((await request('festivePhoto',{scope:'couple',id:memory.body.id},family.cookie)).status,403);
+ assert.equal((await request('festivePhoto',{scope:'couple',id:memory.body.id},partner.cookie)).body.photo,jpeg);
+ const alert=await request('alerts',{},partner.cookie);assert.equal(alert.status,200);assert(alert.body.alerts.every(a=>a.room==='couple'));
+});
+
+test('v2 festive screen renders every section for its room and uses authorized scope',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),F=require('../lib/festive');
+ const u=(await S.login({demo:'owner'})).user,events={};
+ const root={innerHTML:'',addEventListener(type,fn){events[type]=fn},replaceChildren(){this.innerHTML=''}};
+ const context=vm.createContext({window:{},$:id=>id==='festiveView'?root:null,esc:s=>String(s??'').replace(/[<>&"']/g,'?'),api:async(action,b)=>action==='festiveState'?F.state(u,b.scope):F.alerts(u),toast(){},setInterval(){return 1},clearInterval(){},setTimeout(){},clearTimeout(){},console,Date,Math,user:u});
+ vm.runInContext(fs.readFileSync(require.resolve('../public/festive.js'),'utf8'),context);
+ context.window.Festive.start(u);context.window.Festive.open();await new Promise(r=>setTimeout(r,30));
+ assert(root.innerHTML.includes('BIG WINNERS! BIG PRIZES!'));
+ const click=async(dataset)=>{await events.click({target:{closest(){return {dataset}}}});await new Promise(r=>setTimeout(r,10))};
+ for(const [tab,label] of [['games','How well do you know us?'],['challenges','Christmas challenge wheel'],['memories','Memory wall'],['polls','Open polls'],['celebrations','Celebrations & reminders'],['gratitude','Gratitude wall'],['capsules','Sealed and opened capsules']]){await click({tab});assert(root.innerHTML.includes(label),tab)}
+ await click({scope:'family'});for(const [tab,label] of [['games','Season leaderboard'],['santa','Secret Santa'],['tree','Our family connections']]){await click({tab});assert(root.innerHTML.includes(label),tab)}
+ assert(!root.innerHTML.includes('How well do you know us?'));
+ context.window.Festive.stop();
+});

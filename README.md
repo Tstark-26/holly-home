@@ -1,15 +1,19 @@
-# Holly & Home — Christmas together
+# Holly & Home — Christmas together v2
 
-A private, installable Christmas chat app for Alexander (Alex) and Lilian, with a separate invite-only Family Lounge. It includes two personalized AI-created Christmas artworks inspired by the supplied couple photo. Personal artwork is bundled outside the public directory and is served only after a valid couple-room login. Keep the source repository private and share the deployment link only with intended people.
+**Already deployed? Read UPDATE_GUIDE.txt first. Run only supabase/upgrade-v2.sql in your existing database before updating the existing GitHub repository. Do not run the original setup.sql again.**
+
+New features: Games & festive fun, prize leaderboard, challenge wheel, Kenyan jokes, virtual surprises, matching couples quiz, room-specific memory wall, polls, annual celebrations, gratitude wall, sealed time capsules, family Secret Santa and family connections. Lilian is now restricted to the couple room. Alexander can choose both rooms. Existing usernames and passwords remain unchanged.
+
+A private, installable Christmas chat app for Alexander and Lilian, with a separate invite-only Family Lounge. It includes two personalized AI-created Christmas artworks inspired by the supplied couple photo. Personal artwork is bundled outside the public directory and is served only after a valid couple-room login. Keep the source repository private and share the deployment link only with intended people.
 
 ## Test locally first (no database needed)
 
 1. Extract this ZIP. Install Node.js 20+ from https://nodejs.org if needed.
 2. Double-click START_WINDOWS.bat, or open CMD inside the extracted folder and run `npm run dev`.
-3. Open http://localhost:3000 in your normal browser and select **Enter as Alex**.
+3. Open http://localhost:3000 in your normal browser and select **Enter as Alexander**.
 4. Open the same URL in a different browser profile or an Incognito window and select **Enter as Lilian**.
 5. Send each other a Christmas message. Messages synchronize automatically while the page is open (normally within about 4.5 seconds). React, use emoji, and open your private keepsakes.
-6. Sign in as Alex, open Family & invitations, generate a single-use invitation and copy it. Open it in a third independent browser profile to claim a family account. Verify that the family account cannot see the couple room or private artwork.
+6. Sign in as Alexander, open Family & invitations, generate a single-use invitation and copy it. Open it in a third independent browser profile to claim a family account. Verify that the family account cannot see the couple room or private artwork.
 7. Close the server to end the demo. **Temporary fake records reset when the server restarts. Use fictional test messages and passwords.**
 
 Run `npm test` for the included automated tests.
@@ -23,9 +27,9 @@ This project intentionally avoids Supabase Authentication user creation, anon/le
 1. Sign in at https://supabase.com/dashboard, then create a new project (e.g. holly-home).
 2. Open **SQL Editor > New query**.
 3. Open the included file `supabase/setup.sql` in Notepad or VS Code; copy the complete text and paste it into SQL Editor.
-4. Click Run once. The final query returns TWO rows, with role, label, and private_invitation_code: owner/Alex and partner/Lilian.
-5. Copy and store BOTH codes privately. The owner code belongs to Alex; the partner code belongs to Lilian. Each code is single-use and expires after 7 days. Do not share screenshots of them.
-6. In Table Editor, verify holly_members, holly_invites, holly_sessions, holly_messages, holly_reactions, and holly_limits exist. Leave all RLS protections enabled. If Data API is disabled, enable it and expose public schema (without granting anon/authenticated table permissions).
+4. Click Run once. The final query returns TWO rows, with role, label, and private_invitation_code: owner/Alexander and partner/Lilian.
+5. Copy and store BOTH codes privately. The owner code belongs to Alexander; the partner code belongs to Lilian. Each code is single-use and expires after 7 days. Do not share screenshots of them.
+6. In Table Editor, verify holly_members, holly_invites, holly_sessions, holly_messages, holly_reactions, and holly_limits exist. Then run supabase/upgrade-v2.sql as a separate query to add v2 activities. Leave all RLS protections enabled. If Data API is disabled, enable it and expose public schema (without granting anon/authenticated table permissions).
 
 **Do NOT create users under Authentication > Users.** Account setup happens inside the app using the codes.
 
@@ -73,7 +77,7 @@ Save and redeploy after setting both variables. Deploy as a personal, non-commer
 
 Open the deployment's /api address (https://YOUR-APP.vercel.app/api).
 
-Expected: {"mode":"live","database":"connected"}
+Expected: {"mode":"live","database":"connected","version":2}
 
 Unlike a configuration-only test, this calls a database function. If database:error appears, the response includes a safe diagnostic code:
 - DATABASE_CONFIG: project URL missing or incorrect key type; must use the new sb_secret_ key.
@@ -84,19 +88,19 @@ Unlike a configuration-only test, this calls a database function. If database:er
 
 If mode:setup, check the exact two variable names, values, environment and redeploy.
 
-### Step 6 — join as Alex and Lilian
+### Step 6 — join as Alexander and Lilian
 
-1. Open the deployed home page, click **Use invitation**, paste Alex's owner invitation code.
-2. Enter display name Alex, username alex (or another name of your choice), and a strong password (at least 10 characters). Create account.
+1. Open the deployed home page, click **Use invitation**, paste Alexander's owner invitation code.
+2. Enter display name Alexander, username alex (or another name of your choice), and a strong password (at least 10 characters). Create account.
 3. Send the website link and ONLY Lilian's partner invitation code privately to Lilian. She uses **Use invitation**, enters the code, chooses her own username and password, creates her account.
 4. Both of you can now send and receive messages in Just us; no fake messages are inserted in the live database.
-5. For relatives, Alex opens People / Family & invitations, creates a Family lounge only invitation, and shares the generated one-time link privately. Relatives create their own accounts. Each gets access to Family Lounge only; couple messages and artwork remain restricted. Alex can revoke unused invitations or remove family access from the same page.
+5. For relatives, Alexander opens People / Family & invitations, creates a Family lounge only invitation, and shares the generated one-time link privately. Relatives create their own accounts. Each gets access to Family Lounge only; couple messages and artwork remain restricted. Alex can revoke unused invitations or remove family access from the same page.
 
 If the initial codes are lost before the accounts are created, use this query in SQL Editor to create NEW initial codes only for unclaimed roles (never expose codes). The app restricts one owner and one partner even if multiple unclaimed codes exist:
 
 ```sql
 set search_path = public, extensions;
-with roles(role,label) as (values ('owner','Alex'),('partner','Lilian')),
+with roles(role,label) as (values ('owner','Alexander'),('partner','Lilian')),
 codes as materialized (
  select role,label,encode(gen_random_bytes(20),'hex') as code
  from roles where not exists
@@ -117,7 +121,7 @@ If a role already claimed its account, this recovery query deliberately does not
 - Android: open deployed HTTPS URL in Chrome, menu > Install app or Add to Home screen.
 - iPhone: open in Safari, Share > Add to Home Screen (enable Open as Web App if offered).
 - Desktop: install using the browser address bar or menu. The app provides its own Install button with instructions.
-- Browser support varies. After initial loading, the service worker caches the public shell only. Live chat and private photos need connectivity; messages and personal images are deliberately not cached. No background push notifications are included.
+- Browser support varies. After initial loading, the service worker caches the public shell only. Live chat and private photos need connectivity; messages and personal images are deliberately not cached. Device alerts while the app is open are available in Fun & games; no background push notifications are included.
 - Localhost is useful on your computer; for two phones, deploy the HTTPS version. A local HTTP network address is not usually sufficient for installable PWA behavior.
 
 ## Privacy and future improvements
@@ -130,4 +134,9 @@ The model is intentionally extensible: separate members, invitations, sessions, 
 
 ## Verification and limits
 
-Automated API tests cover separate Alex/Lilian sessions, bidirectional chat, reactions, single-use invitations, family room boundaries, restricted photo access, unauthorized deletion, revocation and logout. The modern secret-key header is tested with a mocked REST response. SQL syntax and API schema were reviewed, but no live Supabase project was connected here. Verify on the deployed URL with real credentials, from two phones, before relying on it. Browser render and native installation are not verified in this environment.
+Automated API tests cover separate Alexander/Lilian sessions, bidirectional chat, reactions, single-use invitations, family room boundaries, restricted photo access, unauthorized deletion, revocation and logout. The modern secret-key header is tested with a mocked REST response. SQL syntax and API schema were reviewed, but no live Supabase project was connected here. Verify on the deployed URL with real credentials, from two phones, before relying on it. Browser render and native installation are not verified in this environment.
+
+
+## v2 verification
+
+The automated test suite checks account and room isolation, scored games, private couples quiz, Secret Santa recipient visibility, polls, challenge approval, sealed time capsules, memory access, celebration records, prizes, family connections and v2 screen markup. Actual live Supabase/Vercel deployment, rendered browser UI and phone installation have not been verified in this environment.
